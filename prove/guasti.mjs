@@ -1,4 +1,0 @@
-import WebSocket from 'ws';import fs from 'node:fs';import net from 'node:net';const H='127.0.0.1:'+process.argv[2],K=fs.readFileSync('dati/chiave','utf8').trim(),att=m=>new Promise(r=>setTimeout(r,m));
-for(const m of ['null','[]','{"t":"avvia","id":"zz"}','x'.repeat(21e6)]){const w=new WebSocket('ws://'+H+'/terminale',{headers:{cookie:'moon='+K,origin:'http://'+H}});w.on('error',()=>{});await new Promise(r=>w.on('open',r));w.send(m);await att(300);w.terminate()}
-for(let i=0;i<20;i++){const s=net.connect(process.argv[2],'127.0.0.1');s.on('error',()=>{});s.write('GET /terminale HTTP/1.1\r\nHost: x\r\nConnection: Upgrade\r\nUpgrade: websocket\r\n\r\n');s.resetAndDestroy?.()}await att(500);
-const r=await fetch('http://'+H+'/consumi',{headers:{cookie:'moon='+K}});console.log(r.status===200?'OK server vivo dopo i guasti':'NO',await r.text());process.exit()

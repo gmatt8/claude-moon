@@ -1,4 +1,4 @@
-<p align="center"><img src="public/marchio/bestiolina.svg" width="120" alt=""></p>
+<p align="center"><img src="public/assets/creature.svg" width="120" alt=""></p>
 <h1 align="center">Claude Moon</h1>
 <p align="center">All your Claude Code conversations in one Mac window.<br>Real terminals, up to six side by side, no more hunting through tabs.</p>
 
@@ -48,8 +48,6 @@ It is Claude Code itself running inside, so slash commands, `!` commands, permis
 | `⇧↩` | New line |
 | `⌘R` | Reload |
 
-The app is in English, or in Italian if that is your Mac's first language.
-
 ## Updates
 
 When a new version is out, a blue **Update** button appears at the top. One click downloads, builds and reopens the app. Your conversations keep running meanwhile. Nothing is installed unless you click.
@@ -59,7 +57,7 @@ When a new version is out, a blue **Update** button appears at the top. One clic
 Claude Code only shares your limits with its status line, so the installer asks before adding a small step to it. The status line you already have keeps working, and your settings are backed up to `~/.claude/settings.json.before-claude-moon`. You can change your mind later:
 
 ```sh
-node app/consumi.mjs on    # or: off
+node app/usage.mjs on    # or: off
 ```
 
 ## Privacy and security
@@ -89,12 +87,10 @@ A small Swift window shows a local page. A Node server lists your sessions with 
 | `server.js` | Local server: sessions, terminals, usage, updates |
 | `public/` | The page |
 | `app/` | The Mac app and its build script |
-| `prove/` | Tests: `npm install && npm test`. They need Google Chrome and start a few short Claude Haiku sessions on your plan |
-
-Code comments are in Italian.
+| `tests/` | Tests: `npm install && npm test`. They need Google Chrome and start a few short Claude Haiku sessions on your plan |
 
 ## License
 
-[MIT](LICENSE). The Manrope and Space Grotesk fonts are under the [SIL Open Font License](public/marchio/OFL.txt).
+[MIT](LICENSE). The Manrope and Space Grotesk fonts are under the [SIL Open Font License](public/assets/OFL.txt).
 
 Claude Moon is an unofficial, independent project. It is not made, endorsed or supported by Anthropic. Claude and Claude Code are trademarks of Anthropic.

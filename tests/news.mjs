@@ -1,0 +1,17 @@
+import p from 'puppeteer-core';import fs from 'node:fs';
+const O=process.argv[2],B=process.env.B,K=fs.readFileSync('data/key','utf8').trim(),ok=(n,v,x='')=>console.log(v?'OK':'NO',n,x),wait=m=>new Promise(r=>setTimeout(r,m));
+let R=[{id:'aaaaaaaa',name:'One',started:9e11,created:1e11,state:'working'},{id:'bbbbbbbb',name:'Two',started:1e11,created:2e11,state:'working'},{id:'cccccccc',name:'Three',started:5e11,created:3e11,state:'waiting'},{id:'dddddddd',name:'',started:Date.now(),created:Date.now(),state:'empty'},{id:'11111111-1111-4111-8111-111111111111',name:'Old chat',started:4e11,state:'resume'},{id:'21111111-1111-4111-8111-111111111111',name:'Another',started:3e11,state:'terminal'}];
+const b=await p.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true}),g=await b.newPage();await g.setViewport({width:1452,height:901});g.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+await g.evaluateOnNewDocument(()=>{window.msg=[];window.webkit={messageHandlers:{mac:{postMessage:m=>msg.push(m)}}};window.WebSocket=class{constructor(){this.readyState=1}send(){}close(){}}});
+await g.setRequestInterception(true);g.on('request',q=>q.url().endsWith('/sessions')?q.respond({contentType:'application/json',body:JSON.stringify(R)}):q.continue());
+const T=()=>g.$$eval('#list>*',v=>v.map(x=>x.tagName==='H2'?'['+x.textContent+']':x.textContent.replace('×','')).join(' ')),st=()=>g.$eval('#state',e=>e.textContent),activeId=()=>g.evaluate(()=>active?.id);
+await g.goto(B+'/enter?key='+K);await wait(600);let t=await T();ok('empty does not wait for you',/\[Your turn\] Three \[Claude/.test(t),t);ok('time on the empty terminal',/New terminal, \d\d:\d\d/.test(t));ok('steady order',t.includes('Two One'));ok('count',(await g.title()).startsWith('(1)'));
+R[0].state='done';R[1].state='waiting';await g.evaluate(()=>refresh());t=await T();ok('finished stays unread',/Your turn\].*One.*\[Conv/.test(t)&&(await g.title()).startsWith('(3)'),t);ok('notifications',JSON.stringify(await g.evaluate(()=>msg.map(m=>m.title+': '+m.text)))==='["One: Finished","Two: Needs you"]');
+await g.evaluate(()=>refresh());ok('no double notification',(await g.evaluate(()=>msg.length))===2);
+const cycle=[];for(let i=0;i<4;i++){await g.evaluate(()=>nextWaiting());cycle.push(await activeId())}ok('Cmd+J cycles through waiting ones',new Set(cycle).size>=2&&!cycle.includes('dddddddd'),cycle.join());
+await g.evaluate(()=>show('aaaaaaaa'));ok('opened: read',!(await g.evaluate(()=>unread.size)));ok('right group',!(await T()).split('[Conv')[0].includes('One'));
+await g.evaluate(()=>search());await g.keyboard.type('two');await g.keyboard.press('Enter');ok('search and Enter',await activeId()==='bbbbbbbb');
+await g.evaluate(()=>search());await g.keyboard.press('ArrowDown');ok('down arrow',await g.evaluate(()=>document.activeElement.classList.contains('name')));await g.keyboard.press('Escape');ok('Esc goes back to the terminal',await g.evaluate(()=>$('search').value===''&&document.activeElement.tagName==='TEXTAREA'));
+await g.evaluate(()=>[...document.querySelectorAll('.delete')][0].click());ok('confirmation',!!(await g.$('.confirm')));await g.keyboard.press('Escape');ok('Esc cancels',!(await g.$('.confirm')));
+await g.evaluate(()=>[...document.querySelectorAll('.name')].find(x=>x.textContent==='Another').click());await g.evaluate(()=>refresh());ok('notice stays',(await st()).includes('Press ←'));await g.screenshot({path:O+'/news.png'});
+await b.close();

@@ -1,5 +1,4 @@
 node_modules/
-dati/
-app/fatta/
-prove/casa/
+data/
+app/dist/
 .DS_Store

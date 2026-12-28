@@ -1,0 +1,21 @@
+import p from 'puppeteer-core';import fs from 'node:fs';
+const O=process.argv[2],B=process.env.B||'http://127.0.0.1:3160',K=fs.readFileSync('data/key','utf8').trim(),ok=(n,v,x='')=>console.log(v?'OK':'NO',n,x),wait=m=>new Promise(r=>setTimeout(r,m));
+const mine=new Set([process.argv[3]]);// the test only sees its own sessions, never the user's
+const b=await p.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true}),g=await b.newPage();await g.setViewport({width:1500,height:900});
+g.on('pageerror',e=>console.log('PAGE ERROR',e.message));await g.setRequestInterception(true);
+g.on('request',async q=>{if(!q.url().endsWith('/sessions'))return q.continue();const r=await fetch(q.url(),{headers:{cookie:'moon='+K}}),j=await r.json();q.respond({contentType:'application/json',body:JSON.stringify(j.filter(s=>mine.has(s.id)))})});
+g.on('response',async r=>{if(r.url().includes('/create')&&r.ok()){const i=(await r.json()).id;mine.add(i);console.log('CREATED',i)}});
+setTimeout(()=>{console.log('NO timed out');process.exit(1)},60000).unref();
+const text=i=>g.evaluate(i=>{const t=panes[i]?.term;if(!t)return'';const b=t.buffer.active;return Array.from({length:t.rows},(_,k)=>b.getLine(b.viewportY+k)?.translateToString(true)||'').join('\n')},i);
+const until=async(f,s=12)=>{for(let i=0;i<s*4;i++){if(await f())return true;await wait(250)}return false};
+const N=()=>g.evaluate(()=>panes.map(r=>r.id).join()),V=process.argv[3];
+await g.goto(B+'/enter?key='+K);await until(()=>g.$('#new'));await g.click('#new');const ready=()=>until(async()=>{const x=await text(0);return x.includes('auto mode')&&!x.includes('describe a task')},10);await ready();await wait(1500);
+const alive=async(n,f,mark)=>{await f();await wait(1800);await ready();await g.keyboard.type(mark);ok(n,await until(async()=>(await text(0)).includes(mark)&&!(await text(0)).includes('describe a task'),8))};
+await alive('left arrow',()=>g.keyboard.press('ArrowLeft'),'one');
+await g.keyboard.press('ArrowLeft');await g.keyboard.type('X');ok('the arrow still moves the cursor',await until(async()=>(await text(0)).includes('onXe'),5));
+await alive('Ctrl+Z',async()=>{await g.keyboard.down('Control');await g.keyboard.press('z');await g.keyboard.up('Control')},'two');
+const clear=async()=>{await g.keyboard.down('Meta');await g.keyboard.press('ArrowRight');await g.keyboard.press('Backspace');await g.keyboard.up('Meta');await wait(400)};
+await clear();await alive('/exit',async()=>{await g.keyboard.type('/exit');await wait(500);await g.keyboard.press('Enter')},'three');
+await clear();await alive('double Ctrl+C',async()=>{await g.keyboard.down('Control');await g.keyboard.press('c');await wait(300);await g.keyboard.press('c');await g.keyboard.up('Control')},'four');
+await clear();await g.keyboard.type('!');await wait(300);await g.keyboard.type('echo test-$((40+2))');await g.keyboard.press('Enter');ok('command with !',await until(async()=>(await text(0)).includes('test-42'),12));
+await b.close();
