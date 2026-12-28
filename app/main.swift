@@ -56,6 +56,7 @@ final class App: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDele
     let atteso = HMAC<SHA256>.authenticationCode(for: Data(n.utf8), using: SymmetricKey(data: Data(CHIAVE.utf8))).map { String(format: "%02x", $0) }.joined()
     URLSession.shared.dataTask(with: r) { d, _, _ in let ok = d.flatMap { String(data: $0, encoding: .utf8) } == atteso; DispatchQueue.main.async { f(ok) } }.resume() }
   func accendi() {
+    if server?.isRunning == true { return }
     let p = Process(); p.executableURL = URL(fileURLWithPath: "/bin/zsh"); p.arguments = ["-lic", "command -v node >/dev/null && exec node server.js; exec \"$MOON_NODE\" server.js"]
     var amb = ["MOON_APP": "1", "MOON_CHIAVE": CHIAVE, "MOON_DATI": DATI, "MOON_LINGUA": IT ? "it" : "en", "MOON_NODE": Bundle.main.object(forInfoDictionaryKey: "MoonNode") as? String ?? "node"]
     if let c = UserDefaults.standard.string(forKey: "cartella"), FileManager.default.fileExists(atPath: c) { amb["MOON_CASA"] = c }
