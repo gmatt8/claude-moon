@@ -1,0 +1,21 @@
+import p from 'puppeteer-core';import fs from 'node:fs';
+const O=process.argv[2],B=process.env.B||'http://127.0.0.1:3160',K=fs.readFileSync('dati/chiave','utf8').trim(),ok=(n,v,x='')=>console.log(v?'OK':'NO',n,x),att=m=>new Promise(r=>setTimeout(r,m));
+const mie=new Set([process.argv[3]]);// la prova vede solo le proprie sessioni, mai quelle dell'utente
+const b=await p.launch({executablePath:'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true}),g=await b.newPage();await g.setViewport({width:1500,height:900});
+g.on('pageerror',e=>console.log('ERRORE PAGINA',e.message));await g.setRequestInterception(true);
+g.on('request',async q=>{if(!q.url().endsWith('/lavori'))return q.continue();const r=await fetch(q.url(),{headers:{cookie:'moon='+K}}),j=await r.json();q.respond({contentType:'application/json',body:JSON.stringify(j.filter(s=>mie.has(s.id)))})});
+g.on('response',async r=>{if(r.url().includes('/nuovo')&&r.ok()){const i=(await r.json()).id;mie.add(i);console.log('CREATA',i)}});
+setTimeout(()=>{console.log('NO tempo scaduto');process.exit(1)},60000).unref();
+const testo=i=>g.evaluate(i=>{const t=riquadri[i]?.term;if(!t)return'';const b=t.buffer.active;return Array.from({length:t.rows},(_,k)=>b.getLine(b.viewportY+k)?.translateToString(true)||'').join('\n')},i);
+const finche=async(f,s=12)=>{for(let i=0;i<s*4;i++){if(await f())return true;await att(250)}return false};
+const N=()=>g.evaluate(()=>riquadri.map(r=>r.id).join()),V=process.argv[3],P=id=>g.click(`[data-k="p${id}"]`);
+await g.goto(B+'/entra?chiave='+K);await finche(()=>g.$('#piu'));await g.click('#piu');const pronto=()=>finche(async()=>{const x=await testo(0);return x.includes('auto mode')&&!x.includes('describe a task')},10);await pronto();await att(1500);
+const vivo=async(n,f,segno)=>{await f();await att(1800);await pronto();await g.keyboard.type(segno);ok(n,await finche(async()=>(await testo(0)).includes(segno)&&!(await testo(0)).includes('describe a task'),8))};
+await vivo('freccia sinistra',()=>g.keyboard.press('ArrowLeft'),'uno');
+await g.keyboard.press('ArrowLeft');await g.keyboard.type('X');ok('la freccia muove ancora il cursore',await finche(async()=>(await testo(0)).includes('unXo'),5));
+await vivo('Ctrl+Z',async()=>{await g.keyboard.down('Control');await g.keyboard.press('z');await g.keyboard.up('Control')},'due');
+const pulisci=async()=>{await g.keyboard.down('Meta');await g.keyboard.press('ArrowRight');await g.keyboard.press('Backspace');await g.keyboard.up('Meta');await att(400)};
+await pulisci();await vivo('/exit',async()=>{await g.keyboard.type('/exit');await att(500);await g.keyboard.press('Enter')},'tre');
+await pulisci();await vivo('doppio Ctrl+C',async()=>{await g.keyboard.down('Control');await g.keyboard.press('c');await att(300);await g.keyboard.press('c');await g.keyboard.up('Control')},'quattro');
+await pulisci();await g.keyboard.type('!');await att(300);await g.keyboard.type('echo prova-$((40+2))');await g.keyboard.press('Enter');ok('comando con !',await finche(async()=>(await testo(0)).includes('prova-42'),12));
+await b.close();
